@@ -6,9 +6,11 @@ import Search from "@arcgis/core/widgets/Search";
 import Locate from "@arcgis/core/widgets/Locate";
 import BasemapToggle from "@arcgis/core/widgets/BasemapToggle";
 import { initArcGIS, WORKSPOTS_LAYER_URL } from "../services/arcgis";
+import { buildDefinitionExpression } from "./FilterPanel";
 
-export default function MapView() {
+export default function MapView({ filters }) {
   const mapDiv = useRef(null);
+  const layerRef = useRef(null);
 
   useEffect(() => {
     if (!mapDiv.current) return;
@@ -18,6 +20,7 @@ export default function MapView() {
     const workspotsLayer = new FeatureLayer({
       url: WORKSPOTS_LAYER_URL,
       outFields: ["*"],
+      definitionExpression: buildDefinitionExpression(filters),
       popupTemplate: {
         title: "{name}",
         content: `
@@ -28,6 +31,8 @@ export default function MapView() {
         `,
       },
     });
+
+    layerRef.current = workspotsLayer;
 
     const map = new Map({
       basemap: "streets-vector",
@@ -41,7 +46,6 @@ export default function MapView() {
       zoom: 12,
     });
 
-    // Widget-uri de navigare interactiva
     const searchWidget = new Search({ view });
     const locateWidget = new Locate({ view });
     const basemapToggle = new BasemapToggle({
@@ -54,9 +58,15 @@ export default function MapView() {
     view.ui.add(basemapToggle, "bottom-right");
 
     return () => {
+      layerRef.current = null;
       view.destroy();
     };
   }, []);
+
+  useEffect(() => {
+    if (!layerRef.current) return;
+    layerRef.current.definitionExpression = buildDefinitionExpression(filters);
+  }, [filters]);
 
   return <div ref={mapDiv} className="map-container" />;
 }
